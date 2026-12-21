@@ -954,11 +954,13 @@ window.__PDKBridge={
     box.append(title);
     if(detail)box.append(el('div','h',detail.summary||''));
     if(detail&&detail.candidates){
-      box.append(el('div','h','候选出法推演比较（预计净得分，越高越好）：'));
+      box.append(el('div','h','候选出法比较：左侧为模拟平均净得分，右侧为加入神经网络评分后的综合分；综合分越高越优先：'));
       for(const c of detail.candidates){
         const row=el('div','opt'+(m&&same(c.m,m)?' pick':'')),bar=el('i'),fill=el('b');
         fill.style.width=Math.max(2,Math.min(100,(c.pts+30)/60*100))+'%';bar.append(fill);
-        row.append(el('span','',(m&&same(c.m,m)?'▶ ':'')+moveText(c.m)),bar,el('span','',(c.pts>0?'+':'')+Math.round(c.pts)+'分'));
+        const scoreText=(c.pts>0?'+':'')+Number(c.pts||0).toFixed(1)+'分';
+        const blendText=c.blend===undefined?'':' · 综合 '+Number(c.blend).toFixed(1);
+        row.append(el('span','',(m&&same(c.m,m)?'▶ ':'')+moveText(c.m)),bar,el('span','',scoreText+blendText));
         box.append(row);
       }
     }

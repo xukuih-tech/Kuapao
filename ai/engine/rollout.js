@@ -73,5 +73,17 @@ export function decideWithRollouts(view, options = {}) {
   }
   for (const item of list) { item.pts = item.total / count; item.blend = item.pts + prior * item.q * 20; }
   list.sort((a, b) => b.blend - a.blend);
-  return { m: list[0].m, net: true, worlds: count, list };
+  const best = list[0], runner = list[1];
+  const moveName = m => m ? m.t + "（" + m.n + "张）" : "不要";
+  const gap = runner ? best.blend - runner.blend : 0;
+  const direction = best.pts > 0 ? "模拟结果偏向我方获胜" : best.pts < 0 ? "模拟结果显示这手仍有失分风险" : "模拟结果接近持平";
+  const comparison = runner
+    ? "综合分比第二选择「" + moveName(runner.m) + "」高 " + gap.toFixed(1) + " 分"
+    : "这是唯一进入比较的候选";
+  const why = "我抽样推测了 " + count + " 种对手手牌，并把前 " + list.length +
+    " 种候选出法分别模拟到本局结束。推荐「" + moveName(best.m) + "」：" +
+    direction + "，平均净得分 " + best.pts.toFixed(1) +
+    " 分；再结合神经网络局面评分后，" + comparison +
+    "。综合分 = 模拟平均得分 + 神经网络评分权重（" + prior + "）。这是基于未知手牌的估计，不是保证结果。";
+  return { m: best.m, net: true, worlds: count, why, list };
 }

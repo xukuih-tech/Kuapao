@@ -134,8 +134,8 @@ $("hint").onclick=async()=>{
   const button=$("hint");button.disabled=true;bridge.say("新模型正在抽样推演…");
   try{
     const result=decideWithRollouts(v,{top:5,worlds:8,ms:120,prior:.5});
-    const candidates=(result.list||[]).slice(0,5).map(x=>({m:x.m,pts:x.pts}));
-    const summary=result.why||("推演 "+result.worlds+" 种可能的对手手牌；对前 "+candidates.length+" 个候选出法分别模拟整局，结合神经网络原始评分后排序。");
+    const candidates=(result.list||[]).slice(0,5).map(x=>({m:x.m,pts:x.pts,blend:x.blend,q:x.q}));
+    const summary=result.why||("模型已完成候选出法比较，但当前局面无法生成更详细的理由。");
     bridge.selectHint(result.m,{summary,candidates});
   }catch(e){bridge.say("新模型计算失败："+e.message)}
   finally{button.disabled=false}
