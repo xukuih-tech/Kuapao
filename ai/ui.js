@@ -38,15 +38,66 @@ function takePhysicalCards(cards,move){
 }
 function renderLast(cards,move){
   const box=$("duelLast");box.replaceChildren();
-  if(move)cards.forEach(c=>box.append(cardEl(c,true)));
+  if(move)cards.forEach((c,i)=>{
+    const el=cardEl(c,true);box.append(el);
+    requestAnimationFrame(()=>el.animate(
+      [{opacity:0,transform:"translateY(34px) scale(.82) rotate("+((i%2?1:-1)*5)+"deg)"},
+       {opacity:1,transform:"translateY(0) scale(1) rotate(0)"}],
+      {duration:260,delay:i*24,easing:"cubic-bezier(.2,.8,.3,1)"}
+    ));
+  });
   $("duelLastText").textContent=move?move.t+" · "+move.n+"张":"当前无人压牌";
+}
+function markActiveSeat(turn,rolloutSeat){
+  const oldSeat=$("duelOldHand").closest(".duel-seat");
+  const newSeat=$("duelNewHand").closest(".duel-seat");
+  oldSeat.classList.toggle("is-turn",turn!==rolloutSeat);
+  newSeat.classList.toggle("is-turn",turn===rolloutSeat);
 }
 function installDuelControls(){
   const style=document.createElement("style");
-  style.textContent=".duel-card{width:46px;height:66px;flex:none;box-sizing:border-box;border-radius:6px;background:var(--ivory);color:var(--ink);border:1px solid #0005;box-shadow:-2px 0 4px #0003;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:4px 0 0 5px;font:700 17px/1.05 var(--f);text-align:left}.duel-card.red{color:var(--red)}.duel-card .duel-rank{font:700 17px/1.05 var(--f)}.duel-card .duel-suit{font-style:normal;font-size:15px;line-height:1.1}.duel-card.played{width:46px;height:66px}.duel-speed{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;color:var(--ivory);font-size:13px}.duel-speed input{width:min(190px,45vw);accent-color:var(--gold)}.duel-version{font-size:11px;color:var(--gold);margin-left:8px}";
+  style.textContent=`
+  #duelPanel{background:radial-gradient(90% 75% at 50% 45%,#23a862 0,#13804a 58%,#0a5535 100%);border:5px solid #e8a93a;border-radius:28px;box-shadow:0 0 0 3px #7a4a10,0 14px 30px #0008,0 0 34px #0004 inset;padding:12px 9px;gap:10px;overflow:hidden}
+  #duelPanel h2{color:var(--gold);text-align:center;text-shadow:0 2px 0 #7a3b00;letter-spacing:1px}
+  #duelPanel .duel-arena{display:flex;flex-direction:column;gap:9px;min-width:0}
+  #duelPanel .duel-seat{background:#062f2580;border:2px solid #ffffff30;border-radius:16px;padding:9px 8px;min-width:0;transition:border-color .18s,box-shadow .18s}
+  #duelPanel .duel-seat.is-turn{border-color:#ffd35a;box-shadow:0 0 0 2px #ffd35a55,0 0 18px #ffd35a55}
+  #duelPanel .duel-seat h3{display:flex;align-items:center;gap:8px;color:#fff;font-size:15px;margin:0 0 8px}
+  #duelPanel .duel-seat h3:before{content:"";width:28px;height:28px;display:inline-grid;place-items:center;border-radius:50%;background:linear-gradient(#e7f2ff,#9bbde8);border:2px solid #ffd35a;box-shadow:0 2px 5px #0007}
+  #duelPanel #duelOldHand:before{content:""}
+  #duelPanel .duel-cards{display:flex;flex-wrap:nowrap;gap:0;align-items:center;min-height:76px;overflow-x:auto;overflow-y:hidden;padding:3px 2px 7px;scrollbar-width:thin}
+  #duelPanel .duel-card{width:46px;height:66px;flex:0 0 46px;box-sizing:border-box;border-radius:7px;background:linear-gradient(160deg,#fff 60%,#f1ead8);color:var(--ink);border:1px solid #0005;box-shadow:-2px 1px 5px #0005;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:4px 0 0 5px;font:800 17px/1.05 var(--f);text-align:left;position:relative}
+  #duelPanel .duel-seat .duel-card+ .duel-card{margin-left:-21px}
+  #duelPanel .duel-card.red{color:var(--red)}
+  #duelPanel .duel-card .duel-rank{font:800 17px/1.05 var(--f)}
+  #duelPanel .duel-card .duel-suit{font-style:normal;font-size:15px;line-height:1.1}
+  #duelPanel .duel-center{background:#073e2b99;border:1px solid #ffd35a99;border-radius:17px;padding:10px 8px;min-height:148px;display:flex;flex-direction:column;justify-content:center;gap:7px}
+  #duelPanel #duelTurn{font-weight:900;color:#ffe18a}
+  #duelPanel #duelLast{justify-content:center;flex-wrap:wrap;overflow:visible;min-height:76px}
+  #duelPanel #duelLast .duel-card{margin:0 2px;box-shadow:0 4px 9px #0006}
+  #duelPanel #duelLastText{font-size:13px;color:#fff}
+  #duelPanel .duel-status{color:#ffe18a}
+  #duelPanel .duel-actions{gap:8px}
+  #duelPanel .duel-result{color:#ffe18a;text-shadow:0 2px 4px #0008}
+  #duelPanel #duelReason,#duelPanel #duelLog{background:#063a2c99;border-radius:10px;padding:9px;color:#e4f5e8}
+  #duelPanel .duel-speed{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;color:var(--ivory);font-size:13px}
+  #duelPanel .duel-speed input{width:min(190px,45vw);accent-color:var(--gold)}
+  #duelPanel .duel-version{font-size:11px;color:var(--gold);margin-left:8px}
+  @media(max-width:430px){#duelPanel .duel-card{width:43px;height:62px;flex-basis:43px}#duelPanel .duel-seat .duel-card+.duel-card{margin-left:-23px}#duelPanel .duel-center{min-height:132px}}
+  `;
   document.head.append(style);
   const title=document.querySelector("#duelPanel h2");
-  if(title&&!$("duelVersion")){const v=document.createElement("small");v.id="duelVersion";v.className="duel-version";v.textContent="v1.1.0";title.append(v)}
+  if(title&&!$("duelVersion")){const v=document.createElement("small");v.id="duelVersion";v.className="duel-version";v.textContent="v1.2.0";title.append(v)}
+  const seats=document.querySelector("#duelPanel .duel-seats");
+  const oldSeat=$("duelOldHand").closest(".duel-seat");
+  const newSeat=$("duelNewHand").closest(".duel-seat");
+  const center=document.querySelector("#duelPanel .duel-center");
+  if(seats&&oldSeat&&newSeat&&center&&!seats.classList.contains("duel-arena")){
+    seats.classList.add("duel-arena");
+    oldSeat.querySelector("h3").firstChild.textContent="旧模型（上方） ";
+    newSeat.querySelector("h3").firstChild.textContent="新模型（下方） ";
+    seats.replaceChildren(oldSeat,center,newSeat);
+  }
   const actions=document.querySelector(".duel-actions");
   if(actions&&!$("duelSpeed")){
     const wrap=document.createElement("label");wrap.className="duel-speed";
@@ -87,6 +138,7 @@ async function playGame(deal,leader,first,rolloutSeat){
   $("duelNewCount").textContent="15张";$("duelOldCount").textContent="15张";renderLast([],null);
   while(step++<120&&!state.stop){
     await waitIfPaused();
+    markActiveSeat(turn,rolloutSeat);
     const other=1-turn,view=makeView(hands,played,passes,turn,last);
     let moves=engine.legal(hands[turn],sum(hands[other]),last,6);
     if(firstPending&&turn===deal.proxyOwner)moves=moves.filter(m=>m.c[0]>0);
@@ -113,6 +165,7 @@ async function playGame(deal,leader,first,rolloutSeat){
     const model=turn===rolloutSeat?"新模型":"旧模型";
     $("duelTurn").textContent=model+" 出牌："+moveLabel(move);
     renderHand("duelNewHand",physicalHands[rolloutSeat]);renderHand("duelOldHand",physicalHands[1-rolloutSeat]);
+    markActiveSeat(turn,rolloutSeat);
     $("duelNewCount").textContent=sum(hands[rolloutSeat])+"张";
     $("duelOldCount").textContent=sum(hands[1-rolloutSeat])+"张";
     renderLast(playedPhysical,move);
@@ -128,6 +181,7 @@ async function playGame(deal,leader,first,rolloutSeat){
       return {winner:turn,score};
     }
     turn=other;
+    markActiveSeat(turn,rolloutSeat);
     await delay(360);
   }
   return null;
