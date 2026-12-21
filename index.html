@@ -964,6 +964,7 @@ window.__PDKBridge={
         box.append(row);
       }
     }
+    box.dataset.gen=G.gen;box.dataset.n=G.rec.length;
     box.hidden=false;
     if(m){G.sel=new Set(pick(0,m).map(c=>c.id));say('新模型建议：'+moveText(m)+'（已选中，点出牌即可）')}
     else say('新模型建议：不要');
